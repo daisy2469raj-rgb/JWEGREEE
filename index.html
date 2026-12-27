@@ -1,0 +1,1268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>JWEGREE · Jewels of the Gods</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Fredoka:wght@500;700&family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet" />
+
+<!-- Three.js (3D engine) -->
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+
+<style>
+:root{
+  --marble:#faf6ee; --ink:#1b2a41; --navy:#14305a; --gold:#c9a227;
+  --gold-2:#f3e3a6; --wine:#7a1f3d; --line:#e7dcc2;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Poppins',sans-serif;background:var(--marble);color:var(--ink);min-height:100vh}
+body.locked{overflow:hidden}
+h1,h2,h3,.logo{font-family:'Cinzel',serif;letter-spacing:.5px}
+img{display:block;max-width:100%}
+.hidden{display:none!important}
+.container{width:min(1200px,92%);margin:0 auto}
+.key-band{height:6px;background:repeating-linear-gradient(90deg,var(--gold) 0 8px,transparent 8px 14px)}
+
+/* ---------- Buttons & inputs ---------- */
+.btn{font-family:'Poppins',sans-serif;border:none;border-radius:999px;padding:11px 20px;font-weight:600;cursor:pointer;transition:.25s;font-size:14px;text-decoration:none;display:inline-block}
+.btn.gold{background:linear-gradient(135deg,#f3d568,#c9a227);color:#2b1d02;box-shadow:0 6px 18px rgba(201,162,39,.35)}
+.btn.gold:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(201,162,39,.5)}
+.btn.navy{background:var(--navy);color:#fff}
+.btn.ghost{background:transparent;border:1.5px solid var(--gold);color:var(--ink)}
+.btn.ghost:hover{background:var(--gold-2)}
+.btn.danger{background:#b3261e;color:#fff}
+.btn.small{padding:7px 13px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+input,select,textarea{font-family:'Poppins',sans-serif;font-size:14px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:#fff;outline:none;transition:.2s;width:100%}
+input:focus,select:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(201,162,39,.2)}
+
+/* ---------- Intro ---------- */
+#intro{position:fixed;inset:0;z-index:1000;overflow:hidden;background:radial-gradient(circle at 50% 45%,#3b2b63 0%,#15102e 55%,#07050f 100%);transition:opacity 1.2s ease}
+#intro.fade{opacity:0;pointer-events:none}
+#introCanvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+#introWord{position:absolute;top:9%;left:0;right:0;text-align:center;pointer-events:none;z-index:2}
+.word{display:inline-flex;gap:2px;font-family:'Fredoka',sans-serif;font-weight:700;font-size:clamp(46px,11vw,130px);letter-spacing:3px}
+.letter{display:inline-block;opacity:0;transition:transform 1.1s cubic-bezier(.6,-.3,.4,1.3),opacity 1.1s;
+  background:linear-gradient(180deg,#fff6c9,#e8b923 55%,#a8781a);-webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 6px 0 #6b4a0c) drop-shadow(0 0 18px rgba(255,215,100,.55))}
+#introWord.show .letter{animation:pop .7s cubic-bezier(.3,1.6,.5,1) forwards}
+@keyframes pop{
+  0%{opacity:0;transform:translateY(90px) scale(0)}
+  60%{opacity:1;transform:translateY(-14px) scale(1.25)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+#introFooter{position:absolute;bottom:9%;left:0;right:0;text-align:center;z-index:3;opacity:0;transform:translateY(20px);transition:.8s}
+#introFooter.show{opacity:1;transform:none}
+.tagline{font-family:'Fredoka',sans-serif;color:#ffe9a8;font-size:clamp(16px,2.2vw,22px);margin-bottom:18px;letter-spacing:1px}
+#skipIntro{position:absolute;top:20px;right:24px;z-index:4;background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.3);padding:8px 16px;border-radius:999px;cursor:pointer;font-family:inherit;backdrop-filter:blur(6px)}
+
+/* ---------- Header ---------- */
+header{position:sticky;top:0;z-index:50;background:rgba(250,246,238,.88);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:72px}
+.logo{font-size:26px;font-weight:700;color:var(--navy);text-decoration:none}
+.logo span{color:var(--gold)}
+.nav-links{display:flex;gap:24px;align-items:center}
+.nav-links a{color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;position:relative;cursor:pointer}
+.nav-links a::after{content:'';position:absolute;left:0;bottom:-6px;width:0;height:2px;background:var(--gold);transition:.3s}
+.nav-links a:hover::after,.nav-links a.active::after{width:100%}
+.cart-btn{position:relative}
+.count{position:absolute;top:-8px;right:-10px;background:var(--wine);color:#fff;border-radius:50%;min-width:20px;height:20px;font-size:11px;display:grid;place-items:center;padding:0 4px}
+
+/* ---------- Hero ---------- */
+.hero{position:relative;height:88vh;min-height:560px;overflow:hidden;background:radial-gradient(ellipse at 70% 40%,#fff 0%,#f3e7c9 45%,#e9d9b0 100%)}
+#heroCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab}
+.hero-text{position:relative;z-index:2;max-width:560px;padding-top:14vh;margin-left:max(4%,calc((100% - 1200px)/2))}
+.eyebrow{letter-spacing:4px;text-transform:uppercase;font-size:12px;color:var(--wine);font-weight:600}
+.hero h1{font-size:clamp(38px,5.5vw,68px);color:var(--navy);line-height:1.1;margin:16px 0}
+.hero p{color:#4b5563;margin-bottom:26px;font-size:16px;line-height:1.7}
+.hero-actions{display:flex;gap:12px;flex-wrap:wrap}
+.hint{font-size:12px;color:#8a7a55;margin-top:18px}
+
+/* ---------- Toolbar & grid ---------- */
+.toolbar{display:flex;flex-wrap:wrap;gap:14px;justify-content:space-between;align-items:center;padding:30px 0 10px}
+.chips{display:flex;gap:10px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;font-size:13px;transition:.2s;font-family:inherit}
+.chip.active,.chip:hover{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tools{display:flex;gap:10px;flex-wrap:wrap}
+.tools input{width:220px}
+.tools select{width:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:24px;padding:20px 0 60px}
+.card{background:#fff;border-radius:22px;overflow:hidden;box-shadow:0 8px 24px rgba(20,48,90,.08);transition:transform .15s ease-out,box-shadow .3s;will-change:transform;cursor:pointer}
+.card:hover{box-shadow:0 18px 40px rgba(20,48,90,.18)}
+.card-img{position:relative;aspect-ratio:1;background:#f7f0de;overflow:hidden}
+.card-img img{width:100%;height:100%;object-fit:cover;transition:transform .5s}
+.card:hover .card-img img{transform:scale(1.07)}
+.metal-tag{position:absolute;top:12px;left:12px;background:rgba(255,255,255,.9);padding:4px 10px;border-radius:999px;font-size:11px;font-weight:600}
+.card-body{padding:16px 18px 18px}
+.cat{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--wine);font-weight:600}
+.card h3{font-size:16px;margin:6px 0 10px;color:var(--navy);line-height:1.35;min-height:43px}
+.card-foot{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+.price{font-weight:700;font-size:18px}
+.stock{font-size:12px;color:#2f855a;font-weight:600}
+.stock.out{color:#b3261e}
+.card-actions{display:flex;gap:8px}
+.card-actions .btn{flex:1;text-align:center}
+.empty{grid-column:1/-1;text-align:center;padding:60px;color:#777}
+
+/* ---------- Cart drawer ---------- */
+.overlay{position:fixed;inset:0;background:rgba(10,12,30,.45);opacity:0;pointer-events:none;transition:.3s;z-index:90}
+.overlay.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:0;right:0;height:100%;width:min(420px,100%);background:var(--marble);z-index:100;transform:translateX(105%);transition:transform .45s cubic-bezier(.2,.8,.2,1);display:flex;flex-direction:column;box-shadow:-10px 0 40px rgba(0,0,0,.15)}
+.drawer.open{transform:none}
+.drawer-head{padding:22px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center}
+.drawer-head button{background:none;border:none;font-size:26px;cursor:pointer}
+.drawer-body{flex:1;overflow:auto;padding:18px 22px}
+.drawer-foot{padding:20px 22px;border-top:1px solid var(--line)}
+.c-item{display:flex;gap:14px;background:#fff;border-radius:16px;padding:10px;margin-bottom:12px;align-items:center}
+.c-item img{width:64px;height:64px;border-radius:12px;object-fit:cover}
+.c-info{flex:1}
+.c-info b{font-size:14px;color:var(--navy)}
+.qty{display:flex;align-items:center;gap:8px;margin-top:6px}
+.qty button{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:#fff;cursor:pointer}
+.c-rm{background:none;border:none;color:#b3261e;cursor:pointer;font-size:12px}
+.total{display:flex;justify-content:space-between;font-size:18px;font-weight:700;margin-bottom:14px}
+.drawer-foot .btn{width:100%}
+
+/* ---------- Product 3D modal ---------- */
+.modal{position:fixed;inset:0;display:grid;place-items:center;z-index:95;opacity:0;pointer-events:none;transition:.3s;background:rgba(10,12,30,.4);padding:16px}
+.modal.show{opacity:1;pointer-events:auto}
+.modal-box{background:var(--marble);width:min(900px,100%);border-radius:28px;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;transform:scale(.92);transition:.4s cubic-bezier(.2,.8,.2,1);position:relative}
+.modal.show .modal-box{transform:none}
+#modalViewer{height:440px;background:radial-gradient(circle,#fff,#efe3c4);position:relative;cursor:grab}
+#modalViewer canvas{width:100%!important;height:100%!important;display:block}
+.modal-info{padding:30px}
+.modal-info p{color:#555;line-height:1.7;margin:14px 0}
+.swatch{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:middle;border:1px solid #0002}
+.close-x{position:absolute;top:12px;right:16px;background:none;border:none;font-size:28px;cursor:pointer;z-index:2}
+@media(max-width:760px){.modal-box{grid-template-columns:1fr}#modalViewer{height:300px}}
+
+/* ---------- Sparkles & toast ---------- */
+.spark{position:fixed;width:9px;height:9px;border-radius:50%;background:radial-gradient(#fff6c9,#e8b923);pointer-events:none;z-index:200;animation:sparkFly .9s ease-out forwards}
+@keyframes sparkFly{to{transform:translate(var(--dx),var(--dy)) scale(0);opacity:0}}
+#toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,140px);background:var(--navy);color:#fff;padding:12px 22px;border-radius:999px;z-index:300;transition:.45s cubic-bezier(.2,.8,.2,1);font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);white-space:nowrap}
+#toast.show{transform:translate(-50%,0)}
+
+/* ---------- Admin ---------- */
+.admin{padding:40px 0 80px}
+.admin-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;flex-wrap:wrap;gap:12px}
+.admin-head h2{color:var(--navy)}
+.admin-head div{display:flex;gap:10px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:20px}
+.stat{background:#fff;border-radius:18px;padding:18px;box-shadow:0 8px 24px rgba(20,48,90,.08)}
+.stat b{font-family:'Cinzel',serif;font-size:26px;color:var(--navy);display:block}
+.stat span{font-size:12px;color:#777}
+.admin-grid{display:grid;grid-template-columns:390px 1fr;gap:26px;align-items:start}
+.panel{background:#fff;border-radius:22px;padding:24px;box-shadow:0 8px 24px rgba(20,48,90,.08)}
+.panel h3{color:var(--navy);margin-bottom:16px}
+.form{display:grid;gap:12px}
+.form label{font-size:12px;font-weight:600;color:#555;display:grid;gap:6px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.preview{width:100%;height:150px;border-radius:14px;background:#f7f0de;object-fit:cover}
+.login{max-width:440px;margin:60px auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 8px;text-align:left;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#777}
+td img{width:44px;height:44px;border-radius:10px;object-fit:cover}
+.table-wrap{overflow:auto}
+@media(max-width:980px){.admin-grid{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.tools input{width:100%}}
+
+/* ---------- Footer ---------- */
+footer{background:var(--navy);color:#cdd6e6;padding:40px 0;text-align:center;font-size:14px;margin-top:20px}
+footer .logo{color:#fff;display:inline-block;margin-bottom:8px}
+footer button{background:none;border:1px solid rgba(255,255,255,.3);color:#fff;padding:8px 16px;border-radius:999px;cursor:pointer;font-family:inherit;margin-top:14px}
+</style>
+</head>
+<body class="locked">
+
+<!-- ================= 3D INTRO ================= -->
+<div id="intro">
+  <canvas id="introCanvas"></canvas>
+  <button id="skipIntro">Skip ›</button>
+  <div id="introWord"></div>
+  <div id="introFooter">
+    <p class="tagline">Jewels fit for the gods ✦</p>
+    <button class="btn gold" id="enterBtn">Enter the Olympus Store</button>
+  </div>
+</div>
+
+<!-- ================= HEADER ================= -->
+<header>
+  <div class="container nav">
+    <a href="#shop" class="logo">JW<span>E</span>GREE</a>
+    <nav class="nav-links">
+      <a href="#shop" data-nav="shop">Shop</a>
+      <a data-cat="Necklace">Necklaces</a>
+      <a data-cat="Ring">Rings</a>
+      <a data-cat="Earrings">Earrings</a>
+      <a href="#admin" data-nav="admin">Admin</a>
+      <button class="btn ghost small cart-btn" id="cartBtn">Cart <span class="count" id="cartCount">0</span></button>
+    </nav>
+  </div>
+  <div class="key-band"></div>
+</header>
+
+<main>
+  <!-- ================= SHOP VIEW ================= -->
+  <section id="shopView">
+    <section class="hero" id="hero">
+      <canvas id="heroCanvas"></canvas>
+      <div class="hero-text">
+        <div class="eyebrow">Divine Collection · MMXXV</div>
+        <h1>Jewels Worthy of the Gods</h1>
+        <p>Crafted in the spirit of Olympus, from Aphrodite's rubies to Athena's silver wisdom. Wear a little myth every day.</p>
+        <div class="hero-actions">
+          <a class="btn gold" href="#catalog">Shop the Collection</a>
+          <button class="btn ghost" id="replayBtn">Replay Intro ✦</button>
+        </div>
+        <div class="hint">Tip: drag the mouse across the scene, or click the necklace to spin it.</div>
+      </div>
+    </section>
+
+    <div class="container" id="catalog">
+      <div class="toolbar">
+        <div class="chips" id="chips"></div>
+        <div class="tools">
+          <input id="search" placeholder="Search jewels…" />
+          <select id="sort">
+            <option value="featured">Featured</option>
+            <option value="low">Price: Low to High</option>
+            <option value="high">Price: High to Low</option>
+            <option value="name">Name A–Z</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid" id="grid"></div>
+    </div>
+  </section>
+
+  <!-- ================= ADMIN VIEW ================= -->
+  <section id="adminView" class="hidden">
+    <div class="container admin">
+      <div id="loginBox" class="panel login">
+        <h3>Admin Access</h3>
+        <p style="color:#666;font-size:14px;margin-bottom:16px">Enter the sacred passcode to manage the catalog.</p>
+        <form id="loginForm" class="form">
+          <input type="password" id="passcode" placeholder="Passcode" required />
+          <button class="btn navy" type="submit">Unlock Panel</button>
+          <small style="color:#888">Demo passcode: olympus</small>
+        </form>
+      </div>
+
+      <div id="adminPanel" class="hidden">
+        <div class="admin-head">
+          <h2>Olympus Admin</h2>
+          <div>
+            <button class="btn ghost small" id="resetCatalog">Restore Default Catalog</button>
+            <button class="btn navy small" id="logout">Log out</button>
+          </div>
+        </div>
+
+        <div class="stats">
+          <div class="stat"><b id="statTotal">0</b><span>Products</span></div>
+          <div class="stat"><b id="statStock">0</b><span>Units in stock</span></div>
+          <div class="stat"><b id="statValue">₹0</b><span>Inventory value</span></div>
+        </div>
+
+        <div class="admin-grid">
+          <div class="panel">
+            <h3 id="formTitle">Add New Jewel</h3>
+            <form id="productForm" class="form">
+              <input type="hidden" id="pId" />
+              <label>Name<input id="pName" placeholder="e.g. Aphrodite's Heart" /></label>
+              <div class="row2">
+                <label>Category<select id="pCategory"></select></label>
+                <label>Metal
+                  <select id="pMetal">
+                    <option value="gold">Gold</option>
+                    <option value="silver">Silver</option>
+                    <option value="rose">Rose Gold</option>
+                  </select>
+                </label>
+              </div>
+              <div class="row2">
+                <label>Price (₹)<input type="number" id="pPrice" min="0" step="1" /></label>
+                <label>Stock<input type="number" id="pStock" min="0" step="1" value="5" /></label>
+              </div>
+              <div class="row2">
+                <label>Gem colour<input type="color" id="pGem" value="#2ec4b6" style="padding:4px;height:42px" /></label>
+                <label>Image URL (optional)<input id="pImageUrl" placeholder="https://…" /></label>
+              </div>
+              <label>Or upload an image<input type="file" id="pFile" accept="image/*" /></label>
+              <img id="pPreview" class="preview" alt="Preview" />
+              <label>Description<textarea id="pDesc" rows="3"></textarea></label>
+              <button class="btn gold" type="submit" id="saveBtn">Add to Catalog</button>
+              <button class="btn ghost" type="button" id="cancelEdit" style="display:none">Cancel edit</button>
+            </form>
+          </div>
+
+          <div class="panel">
+            <h3>Catalog</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th></th><th>Name</th><th>Category</th><th>Price</th><th>Stock</th><th></th></tr></thead>
+                <tbody id="adminRows"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+  <div class="logo">JWEGREE</div>
+  <p>Jewels of the Gods · Crafted with myth & marble</p>
+  <button id="footerReplay">Replay 3D Intro ✦</button>
+</footer>
+
+<!-- ================= OVERLAYS ================= -->
+<div class="overlay" id="overlay"></div>
+
+<aside class="drawer" id="cartDrawer">
+  <div class="drawer-head"><h3>Your Cart</h3><button id="closeCart">×</button></div>
+  <div class="drawer-body" id="cartBody"></div>
+  <div class="drawer-foot">
+    <div class="total"><span>Total</span><span id="cartTotal">₹0</span></div>
+    <button class="btn gold" id="checkoutBtn">Checkout</button>
+  </div>
+</aside>
+
+<div class="modal" id="productModal">
+  <div class="modal-box">
+    <button class="close-x" id="closeModal">×</button>
+    <div id="modalViewer"></div>
+    <div class="modal-info">
+      <div class="cat" id="modalCat"></div>
+      <h2 id="modalName" style="color:var(--navy);margin:8px 0;font-size:24px"></h2>
+      <div class="price" id="modalPrice" style="font-size:22px"></div>
+      <p id="modalDesc"></p>
+      <p id="modalMeta" style="font-size:13px;color:#777"></p>
+      <button class="btn gold" id="modalAdd" style="width:100%;margin-top:10px">Add to Cart</button>
+      <div class="hint">Drag the jewel to rotate it in 3D.</div>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ================= APP LOGIC ================= -->
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+/* =========================================================
+   CONFIG & DATA
+   ========================================================= */
+const ADMIN_PASSCODE = 'olympus';            // <-- change this
+const PRODUCTS_KEY = 'jwegree_products_v1';
+const CART_KEY = 'jwegree_cart_v1';
+const ADMIN_SESSION = 'jwegree_admin';
+
+const METALS = {
+  gold:   { label:'Gold',      hex:0xd4af37, css:'#d4af37' },
+  silver: { label:'Silver',    hex:0xc9ccd6, css:'#c9ccd6' },
+  rose:   { label:'Rose Gold', hex:0xe8a598, css:'#e8a598' }
+};
+const CATEGORIES = ['Necklace','Ring','Earrings','Bracelet','Tiara'];
+
+const DEFAULT_PRODUCTS = [
+  { name:"Aphrodite's Heart Pendant", category:'Necklace', metal:'gold', gem:'#ff4d6d', price:3499, stock:12, description:'A blushing ruby heart blessed by the goddess of love, on a 45 cm gold chain.' },
+  { name:'Athena Wisdom Ring', category:'Ring', metal:'silver', gem:'#3a86ff', price:2199, stock:8, description:'Sapphire set in silver, engraved with the owl of wisdom.' },
+  { name:"Artemis Moon Earrings", category:'Earrings', metal:'silver', gem:'#f1faee', price:1899, stock:15, description:"Moonstone drops that glow like the huntress's silver light." },
+  { name:"Apollo Sun Bracelet", category:'Bracelet', metal:'gold', gem:'#ffb703', price:2899, stock:6, description:'A radiant golden bangle set with amber stones of the sun god.' },
+  { name:"Hera Crown Tiara", category:'Tiara', metal:'gold', gem:'#2ec4b6', price:5999, stock:3, description:"Fit for the queen of the gods: turquoise centrepiece and golden spires." },
+  { name:'Persephone Pomegranate Necklace', category:'Necklace', metal:'rose', gem:'#9d0208', price:3899, stock:9, description:'Rose-gold pendant with a garnet pomegranate, a gift from the underworld.' },
+  { name:'Nike Victory Ring', category:'Ring', metal:'gold', gem:'#06d6a0', price:2599, stock:10, description:'Emerald victory ring for champions of every arena.' },
+  { name:'Poseidon Wave Bracelet', category:'Bracelet', metal:'silver', gem:'#118ab2', price:2499, stock:0, description:'Ocean-blue topaz waves rising from silver. Currently sold out.' },
+  { name:'Hermes Winged Earrings', category:'Earrings', metal:'gold', gem:'#ffd166', price:1999, stock:20, description:'Light as the messenger god himself, with citrine wings.' }
+];
+
+/* =========================================================
+   STATE & STORAGE
+   ========================================================= */
+const state = { cat:'All', q:'', sort:'featured' };
+let products = loadProducts();
+let cart = loadCart();
+let editingId = null;
+let pendingImage = null;
+
+function seedProducts(){
+  return DEFAULT_PRODUCTS.map((p,i)=>({ ...p, id:'seed'+(i+1), image:'' }));
+}
+function loadProducts(){
+  try{ const s = localStorage.getItem(PRODUCTS_KEY); if(s) return JSON.parse(s); }catch(e){}
+  const seeded = seedProducts();
+  localStorage.setItem(PRODUCTS_KEY, JSON.stringify(seeded));
+  return seeded;
+}
+function persistProducts(){
+  try{ localStorage.setItem(PRODUCTS_KEY, JSON.stringify(products)); }
+  catch(e){ toast('Storage is full. Use an image URL or a smaller file.'); }
+}
+function loadCart(){
+  try{ return JSON.parse(localStorage.getItem(CART_KEY) || '[]'); }catch(e){ return []; }
+}
+function saveCart(){ localStorage.setItem(CART_KEY, JSON.stringify(cart)); }
+
+const getP = id => products.find(p => p.id === id);
+const money = n => '₹' + Number(n || 0).toLocaleString('en-IN');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => 'j' + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+const isAdmin = () => sessionStorage.getItem(ADMIN_SESSION) === '1';
+
+/* Auto-generated jewellery icon (used when no image is provided) */
+function iconDataUrl(p){
+  const m = METALS[p.metal]?.css || '#d4af37', g = p.gem || '#2ec4b6';
+  const shapes = {
+    Necklace:`<path d="M30 45 Q100 175 170 45" fill="none" stroke="${m}" stroke-width="5"/><path d="M100 106 L118 126 L100 152 L82 126Z" fill="${g}" stroke="${m}" stroke-width="4"/>`,
+    Ring:`<circle cx="100" cy="120" r="46" fill="none" stroke="${m}" stroke-width="13"/><path d="M100 38 L120 62 L100 84 L80 62Z" fill="${g}" stroke="${m}" stroke-width="4"/>`,
+    Earrings:[70,130].map(x=>`<line x1="${x}" y1="40" x2="${x}" y2="72" stroke="${m}" stroke-width="4"/><path d="M${x} 74 L${x+18} 104 L${x} 150 L${x-18} 104Z" fill="${g}" stroke="${m}" stroke-width="4"/>`).join(''),
+    Bracelet:`<ellipse cx="100" cy="110" rx="72" ry="44" fill="none" stroke="${m}" stroke-width="13"/><circle cx="100" cy="66" r="11" fill="${g}" stroke="${m}" stroke-width="4"/>`,
+    Tiara:`<path d="M35 120 L58 62 L82 102 L100 40 L118 102 L142 62 L165 120Z" fill="${m}" stroke="${m}" stroke-width="4" stroke-linejoin="round"/><circle cx="100" cy="100" r="11" fill="${g}"/>`
+  };
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><defs><radialGradient id="b" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#fffdf5"/><stop offset="1" stop-color="#efe2bf"/></radialGradient></defs><rect width="200" height="200" fill="url(#b)"/>${shapes[p.category] || shapes.Ring}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+const imgOf = p => p.image || iconDataUrl(p);
+
+/* =========================================================
+   THREE.JS HELPERS
+   ========================================================= */
+function makeEnv(renderer){
+  const pm = new THREE.PMREMGenerator(renderer);
+  return pm.fromScene(new RoomEnvironment(), 0.04).texture;
+}
+const metalMat = hex => new THREE.MeshStandardMaterial({ color:hex, metalness:1, roughness:0.2 });
+const gemMat = colorStr => new THREE.MeshPhysicalMaterial({
+  color:new THREE.Color(colorStr), roughness:0.05, metalness:0, clearcoat:1, clearcoatRoughness:0,
+  ior:2.0, emissive:new THREE.Color(colorStr), emissiveIntensity:0.18
+});
+function disposeScene(scene){
+  scene.traverse(o=>{
+    if(o.geometry) o.geometry.dispose();
+    if(o.material) (Array.isArray(o.material)?o.material:[o.material]).forEach(m=>m.dispose());
+  });
+}
+
+/* ----- Jewellery builder: returns a normalised, centred 3D model ----- */
+function buildJewelry(category, metalKey, gemColor){
+  const group = new THREE.Group();
+  const metal = metalMat(METALS[metalKey]?.hex ?? METALS.gold.hex);
+  const gem = gemMat(gemColor);
+
+  if(category === 'Necklace'){
+    const R = 1;
+    const chain = new THREE.Mesh(new THREE.TorusGeometry(R,0.03,16,160,Math.PI*1.3), metal);
+    chain.rotation.z = Math.PI*0.85; group.add(chain);
+    for(let i=0;i<16;i++){
+      const a = Math.PI*0.85 + (i/15)*Math.PI*1.3;
+      const bead = new THREE.Mesh(new THREE.SphereGeometry(0.035,12,10), metal);
+      bead.position.set(Math.cos(a)*R, Math.sin(a)*R, 0); group.add(bead);
+    }
+    const bail = new THREE.Mesh(new THREE.TorusGeometry(0.07,0.018,12,32), metal); bail.position.set(0,-1.05,0);
+    const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.2,0.03,16,48), metal); bezel.position.set(0,-1.3,0);
+    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), gem); stone.scale.set(1,1.3,1); stone.position.set(0,-1.3,0);
+    group.add(bail,bezel,stone);
+  }
+  else if(category === 'Ring'){
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.7,0.09,24,128), metal);
+    const setting = new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.2,0.12,6), metal); setting.position.set(0,0.8,0);
+    const stone = new THREE.Mesh(new THREE.OctahedronGeometry(0.22), gem); stone.scale.set(1,1.2,1); stone.position.set(0,1.0,0);
+    group.add(band,setting,stone);
+  }
+  else if(category === 'Earrings'){
+    for(const sx of [-0.55,0.55]){
+      const hook = new THREE.Mesh(new THREE.TorusGeometry(0.12,0.025,12,40,Math.PI*1.5), metal);
+      hook.position.set(sx,0.75,0); hook.rotation.z = -Math.PI*0.25;
+      const cap = new THREE.Mesh(new THREE.SphereGeometry(0.07,16,12), metal); cap.position.set(sx,0.6,0);
+      const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.2), gem); drop.scale.set(0.8,1.4,0.8); drop.position.set(sx,0.32,0);
+      group.add(hook,cap,drop);
+    }
+  }
+  else if(category === 'Bracelet'){
+    const band = new THREE.Mesh(new THREE.TorusGeometry(1,0.1,28,150), metal);
+    group.add(band);
+    for(let i=0;i<7;i++){
+      const a = i/7*Math.PI*2;
+      const s = new THREE.Mesh(new THREE.OctahedronGeometry(0.14), gem);
+      s.position.set(Math.cos(a)*1.1, Math.sin(a)*1.1, 0); group.add(s);
+    }
+    group.rotation.x = -0.9; // show the bangle at an angle
+  }
+  else if(category === 'Tiara'){
+    const arc = Math.PI*1.2;
+    const band = new THREE.Mesh(new THREE.TorusGeometry(0.9,0.05,20,120,arc), metal);
+    band.rotation.z = Math.PI/2 - arc/2; group.add(band);
+    const n = 7;
+    for(let i=0;i<n;i++){
+      const a = Math.PI/2 - arc/2 + (i/(n-1))*arc;
+      const dir = new THREE.Vector3(Math.cos(a), Math.sin(a), 0);
+      const h = i===3 ? 0.7 : (Math.abs(i-3)===1 ? 0.5 : 0.35);
+      const spike = new THREE.Mesh(new THREE.ConeGeometry(0.07,h,12), metal);
+      spike.position.copy(dir).multiplyScalar(0.9 + h/2);
+      spike.rotation.z = a - Math.PI/2;
+      const tip = new THREE.Mesh(new THREE.SphereGeometry(i===3?0.07:0.05,16,12), gem);
+      tip.position.copy(dir).multiplyScalar(0.9 + h);
+      group.add(spike,tip);
+    }
+  }
+  else { // fallback: ring
+    group.add(new THREE.Mesh(new THREE.TorusGeometry(0.7,0.09,24,128), metal));
+  }
+
+  // Normalise size and centre the model
+  const wrap = new THREE.Group(); wrap.add(group);
+  wrap.updateMatrixWorld(true);
+  const box = new THREE.Box3().setFromObject(wrap);
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  group.position.sub(c);
+  wrap.scale.setScalar(2.6 / Math.max(size.x, size.y, size.z, 0.001));
+  return wrap;
+}
+
+/* ----- Greek goddess statue for the intro ----- */
+function buildGoddess(){
+  const g = new THREE.Group();
+  const marble = new THREE.MeshStandardMaterial({ color:0xf3eee4, roughness:0.5 });
+  const skin   = new THREE.MeshStandardMaterial({ color:0xf0d3b8, roughness:0.55 });
+  const gold   = new THREE.MeshStandardMaterial({ color:0xd9b44a, metalness:1, roughness:0.25 });
+  const hair   = new THREE.MeshStandardMaterial({ color:0x5b3a22, roughness:0.6 });
+  const glow   = new THREE.MeshPhysicalMaterial({ color:0x7de3ff, roughness:0.05, clearcoat:1, emissive:0x3ab8ff, emissiveIntensity:0.6 });
+
+  // Pedestal & trim
+  const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.25,1.4,0.3,64), marble); ped.position.y = -2.25; g.add(ped);
+  const trim = new THREE.Mesh(new THREE.TorusGeometry(1.3,0.03,12,96), gold); trim.rotation.x = Math.PI/2; trim.position.y = -2.1; g.add(trim);
+
+  // Flowing robe (lathe + folds)
+  const profile = [[1.02,-2.1],[0.98,-1.4],[0.8,-0.6],[0.5,-0.1],[0.42,0.3],[0.5,0.7],[0.46,0.95],[0.22,1.05],[0.14,1.12]]
+    .map(([x,y]) => new THREE.Vector2(x,y));
+  const robeGeo = new THREE.LatheGeometry(profile, 72);
+  const pos = robeGeo.attributes.position;
+  for(let i=0;i<pos.count;i++){
+    const x=pos.getX(i), y=pos.getY(i), z=pos.getZ(i);
+    const a = Math.atan2(z,x), r = Math.hypot(x,z);
+    const f = 1 + 0.045*Math.sin(a*12 + y*3)*(y < 0.4 ? 1 : 0.4);
+    pos.setXYZ(i, Math.cos(a)*r*f, y, Math.sin(a)*r*f);
+  }
+  robeGeo.computeVertexNormals();
+  g.add(new THREE.Mesh(robeGeo, marble));
+
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.48,0.035,16,96), gold); belt.rotation.x = Math.PI/2; belt.position.y = 0.1; g.add(belt);
+
+  // Neck & head
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.1,0.12,0.3,24), skin); neck.position.y = 1.2; g.add(neck);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.23,48,32), skin); head.scale.set(0.9,1.12,0.95); head.position.set(0,1.38,0.02); g.add(head);
+
+  // Hair (cap, flowing back, bun)
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.245,48,32,0,Math.PI*2,0,Math.PI*0.42), hair);
+  cap.position.set(0,1.41,-0.02); cap.scale.set(0.95,1.08,1.02); g.add(cap);
+  const backHair = new THREE.Mesh(new THREE.SphereGeometry(0.16,32,24), hair); backHair.scale.set(1,1.5,0.9); backHair.position.set(0,1.28,-0.14); g.add(backHair);
+  const bun = new THREE.Mesh(new THREE.SphereGeometry(0.1,24,16), hair); bun.position.set(0,1.5,-0.25); g.add(bun);
+
+  // Laurel crown
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.265,0.016,12,96), gold); crown.rotation.x = Math.PI/2; crown.position.y = 1.5; g.add(crown);
+  for(let i=0;i<20;i++){
+    const a = i/20*Math.PI*2;
+    const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.03,10,8), gold);
+    leaf.scale.set(1.8,0.9,0.8); leaf.position.set(Math.cos(a)*0.27, 1.5 + 0.02*Math.sin(i*2), Math.sin(a)*0.27);
+    g.add(leaf);
+  }
+
+  // Arms
+  for(const sx of [-1,1]){
+    const sh = new THREE.Mesh(new THREE.SphereGeometry(0.09,16,12), skin); sh.position.set(0.4*sx,0.85,0); g.add(sh);
+  }
+  const armL = new THREE.CatmullRomCurve3([new THREE.Vector3(-0.4,0.85,0), new THREE.Vector3(-0.66,0.45,0.05), new THREE.Vector3(-0.74,-0.1,0.12), new THREE.Vector3(-0.78,-0.6,0.2)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(armL,30,0.07,14), skin));
+  const handL = new THREE.Mesh(new THREE.SphereGeometry(0.075,16,12), skin); handL.position.set(-0.78,-0.6,0.2); g.add(handL);
+
+  // Raised arm holding a glowing jewel
+  const armR = new THREE.CatmullRomCurve3([new THREE.Vector3(0.4,0.85,0), new THREE.Vector3(0.7,0.6,0.08), new THREE.Vector3(0.78,0.9,0.16), new THREE.Vector3(0.8,1.12,0.2)]);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(armR,30,0.07,14), skin));
+  const handR = new THREE.Mesh(new THREE.SphereGeometry(0.075,16,12), skin); handR.position.set(0.8,1.12,0.2); g.add(handR);
+  const floatGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.12), glow);
+  floatGem.position.set(0.8,1.32,0.22); floatGem.name = 'floatGem'; g.add(floatGem);
+
+  return g;
+}
+
+function makeSparkles(n, spread){
+  const geo = new THREE.BufferGeometry();
+  const arr = new Float32Array(n*3);
+  for(let i=0;i<n;i++){
+    arr[i*3]   = (Math.random()-0.5)*spread;
+    arr[i*3+1] = (Math.random()-0.5)*spread*0.9;
+    arr[i*3+2] = (Math.random()-0.5)*spread*0.5;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(arr,3));
+  const mat = new THREE.PointsMaterial({ color:0xffd978, size:0.04, transparent:true, opacity:0.8, blending:THREE.AdditiveBlending, depthWrite:false });
+  return new THREE.Points(geo, mat);
+}
+
+/* =========================================================
+   3D INTRO: goddess → JWEGREE letters → gold necklace
+   ========================================================= */
+let introExit = null;
+function runIntro(){
+  const intro = document.getElementById('intro');
+  intro.classList.remove('fade');
+  intro.style.display = 'block';
+  document.body.classList.add('locked');
+
+  // Fresh canvas each time (so replays work cleanly)
+  const oldCanvas = document.getElementById('introCanvas');
+  const canvas = oldCanvas.cloneNode(false); oldCanvas.replaceWith(canvas);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+
+  const scene = new THREE.Scene();
+  scene.environment = makeEnv(renderer);
+  const camera = new THREE.PerspectiveCamera(35,1,0.1,100);
+
+  const warm = new THREE.PointLight(0xffd98a,40,25); warm.position.set(-2.5,2.5,4); scene.add(warm);
+  const cool = new THREE.PointLight(0x7fd8ff,25,25); cool.position.set(3,1,-3); scene.add(cool);
+  scene.add(new THREE.HemisphereLight(0xfff4e0,0x2a1f4a,0.6));
+
+  const goddess = buildGoddess(); goddess.position.y = -6; scene.add(goddess);
+  const floatGem = goddess.getObjectByName('floatGem');
+  const jewel = buildJewelry('Necklace','gold','#2ec4b6');
+  jewel.scale.setScalar(0.0001); jewel.position.set(0,0.2,0); scene.add(jewel);
+  const sparkles = makeSparkles(420,9); scene.add(sparkles);
+  const sparkPos = sparkles.geometry.attributes.position.array;
+
+  // Letters
+  const wordEl = document.getElementById('introWord');
+  wordEl.classList.remove('show');
+  wordEl.innerHTML = `<div class="word">${'JWEGREE'.split('').map((c,i)=>`<span class="letter" style="animation-delay:${i*0.12}s">${c}</span>`).join('')}</div>`;
+  const footer = document.getElementById('introFooter');
+  footer.classList.remove('show');
+
+  const resize = () => {
+    const W=innerWidth, H=innerHeight;
+    renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix();
+  };
+  resize(); addEventListener('resize', resize);
+
+  const start = performance.now();
+  let morphAt = null, running = true, raf = 0, last = start;
+  const ease = t => 1 - Math.pow(1-t,3);
+  const easeBack = t => { const c=1.70158*1.4; return 1 + (c+1)*Math.pow(t-1,3) + c*Math.pow(t-1,2); };
+
+  const frame = now => {
+    if(!running) return;
+    const t = (now-start)/1000;
+    const dt = Math.min((now-last)/1000,0.05); last = now;
+
+    // Goddess rises from the mist and sways gently
+    const rise = ease(Math.min(t/2.4,1));
+    goddess.position.y = -6 + 6*rise;
+    if(morphAt===null) goddess.rotation.y = Math.sin(t*0.4)*0.35;
+    if(floatGem){ floatGem.rotation.y = t*2; floatGem.position.y = 1.32 + Math.sin(t*3)*0.03; }
+
+    // Dreamy camera drift
+    camera.position.set(Math.sin(t*0.25)*0.8, 0.6, 7.2);
+    camera.lookAt(0,-0.3,0);
+
+    // Morph: goddess dissolves, jewel blooms
+    if(morphAt!==null){
+      const m = (now-morphAt)/1000;
+      const s = Math.min(m/1.1,1);
+      goddess.scale.setScalar(Math.max(0.001, 1-ease(s)));
+      goddess.visible = s < 1;
+      goddess.rotation.y += dt*2;
+      const j = Math.min(Math.max((m-0.5)/1.1,0),1);
+      jewel.scale.setScalar(Math.max(0.0001, easeBack(j)*1.15));
+      jewel.rotation.y += dt*1.2;
+      jewel.position.y = 0.2 + Math.sin(t*2)*0.05;
+    }
+
+    // Floating sparkles
+    for(let i=0;i<sparkPos.length;i+=3){
+      sparkPos[i+1] += dt*0.12;
+      if(sparkPos[i+1] > 4.5) sparkPos[i+1] = -4.5;
+    }
+    sparkles.geometry.attributes.position.needsUpdate = true;
+    sparkles.material.opacity = 0.55 + 0.35*Math.sin(t*2.5);
+
+    renderer.render(scene,camera);
+    raf = requestAnimationFrame(frame);
+  };
+
+  const timers = [];
+  // 1) letters pop in
+  timers.push(setTimeout(()=>wordEl.classList.add('show'), 1200));
+
+  // 2) letters swirl into the centre and the jewel is born
+  timers.push(setTimeout(()=>{
+    const letters = [...wordEl.querySelectorAll('.letter')];
+    const cx = innerWidth/2, cy = innerHeight*0.5;
+    letters.forEach((el,i)=>{
+      const r = el.getBoundingClientRect();
+      const tx = cx - (r.left + r.width/2), ty = cy - (r.top + r.height/2);
+      el.style.animation = 'none';
+      el.style.opacity = '1';
+      void el.offsetWidth;                       // force reflow so the transition runs
+      el.style.transitionDelay = `${i*0.03}s`;
+      el.style.transform = `translate(${tx}px,${ty}px) scale(.2) rotate(360deg)`;
+      el.style.opacity = '0';
+    });
+    morphAt = performance.now();
+  }, 3400));
+
+  // 3) tagline + enter button
+  timers.push(setTimeout(()=>footer.classList.add('show'), 5200));
+  // 4) auto-enter the store
+  timers.push(setTimeout(()=>introExit && introExit(), 10000));
+
+  introExit = () => {
+    if(!running) return;
+    running = false;
+    timers.forEach(clearTimeout);
+    cancelAnimationFrame(raf);
+    removeEventListener('resize', resize);
+    intro.classList.add('fade');
+    document.body.classList.remove('locked');
+    setTimeout(()=>{
+      intro.style.display = 'none';
+      disposeScene(scene);
+      renderer.forceContextLoss();
+      renderer.dispose();
+    }, 1300);
+  };
+
+  raf = requestAnimationFrame(frame);
+}
+
+/* =========================================================
+   HERO: floating gems + spinning necklace
+   ========================================================= */
+function startHero(){
+  const hero = document.getElementById('hero');
+  const canvas = document.getElementById('heroCanvas');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+  const scene = new THREE.Scene();
+  scene.environment = makeEnv(renderer);
+  const camera = new THREE.PerspectiveCamera(35,1,0.1,100);
+  camera.position.z = 9;
+
+  const dir = new THREE.DirectionalLight(0xfff1d6,1.4); dir.position.set(3,5,6); scene.add(dir);
+
+  const necklace = buildJewelry('Necklace','gold','#e0115f');
+  necklace.position.set(2.5,0,0); scene.add(necklace);
+
+  const geos = [new THREE.OctahedronGeometry(0.15), new THREE.IcosahedronGeometry(0.14), new THREE.DodecahedronGeometry(0.13)];
+  const colors = ['#2ec4b6','#e0115f','#3a86ff','#ffd166','#9b5de5','#06d6a0'];
+  const gems = [];
+  for(let i=0;i<22;i++){
+    const m = new THREE.Mesh(geos[i%3], gemMat(colors[i%colors.length]));
+    m.userData = { r:1.6+Math.random()*1.6, sp:0.2+Math.random()*0.4, a:Math.random()*Math.PI*2, y:(Math.random()-0.5)*4 };
+    scene.add(m); gems.push(m);
+  }
+
+  let mx=0, my=0, angle=0, spin=0;
+  hero.addEventListener('pointermove', e=>{
+    const r = hero.getBoundingClientRect();
+    mx = (e.clientX-r.left)/r.width - 0.5;
+    my = (e.clientY-r.top)/r.height - 0.5;
+  });
+  canvas.addEventListener('pointerdown', ()=>{ spin = 6; });  // click = spin!
+
+  const resize = () => {
+    const W=hero.clientWidth, H=hero.clientHeight;
+    renderer.setSize(W,H,false); camera.aspect=W/H; camera.updateProjectionMatrix();
+  };
+  resize(); addEventListener('resize', resize);
+
+  const clock = new THREE.Clock();
+  const tick = () => {
+    requestAnimationFrame(tick);
+    const dt = Math.min(clock.getDelta(),0.05), t = clock.elapsedTime;
+    angle += (0.4 + spin)*dt; spin *= 0.97;
+    necklace.rotation.y = angle;
+    necklace.position.y = Math.sin(t*1.2)*0.12;
+    gems.forEach(m=>{
+      const u = m.userData; u.a += u.sp*dt;
+      m.position.set(2.5 + Math.cos(u.a)*u.r, u.y + Math.sin(t*0.8+u.a)*0.3, Math.sin(u.a)*u.r*0.6);
+      m.rotation.x += dt*0.8; m.rotation.y += dt*1.1;
+    });
+    camera.position.x += (mx*1.2 - camera.position.x)*0.05;
+    camera.position.y += (-my*0.8 - camera.position.y)*0.05;
+    camera.lookAt(0.8,0,0);
+    renderer.render(scene,camera);
+  };
+  tick();
+}
+
+/* =========================================================
+   PRODUCT 3D VIEWER (modal)
+   ========================================================= */
+let disposeViewer = null;
+function createViewer(container, build){
+  const w = container.clientWidth || 400, h = container.clientHeight || 400;
+  const renderer = new THREE.WebGLRenderer({ antialias:true, alpha:true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+  renderer.setSize(w,h);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.1;
+  container.appendChild(renderer.domElement);
+
+  const scene = new THREE.Scene();
+  scene.environment = makeEnv(renderer);
+  const key = new THREE.DirectionalLight(0xfff1d6,1.2); key.position.set(3,4,5); scene.add(key);
+
+  const camera = new THREE.PerspectiveCamera(38,w/h,0.1,100);
+  camera.position.set(0,0.4,6);
+  const model = build(); scene.add(model);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.enablePan = false;
+  controls.autoRotate = true; controls.autoRotateSpeed = 2.2;
+  controls.minDistance = 3; controls.maxDistance = 9;
+
+  let raf;
+  const tick = ()=>{ raf = requestAnimationFrame(tick); controls.update(); renderer.render(scene,camera); };
+  tick();
+
+  const onResize = ()=>{
+    const W=container.clientWidth, H=container.clientHeight;
+    renderer.setSize(W,H); camera.aspect=W/H; camera.updateProjectionMatrix();
+  };
+  addEventListener('resize', onResize);
+
+  return ()=>{
+    cancelAnimationFrame(raf);
+    removeEventListener('resize', onResize);
+    controls.dispose();
+    disposeScene(scene);
+    renderer.dispose();
+    renderer.domElement.remove();
+  };
+}
+
+/* =========================================================
+   SHOP UI
+   ========================================================= */
+const $ = id => document.getElementById(id);
+const grid = $('grid');
+
+function renderChips(){
+  $('chips').innerHTML = ['All', ...CATEGORIES].map(c =>
+    `<button class="chip ${state.cat===c?'active':''}" data-cat="${c}">${c}</button>`).join('');
+}
+
+function filteredProducts(){
+  let list = products.filter(p =>
+    (state.cat==='All' || p.category===state.cat) &&
+    (!state.q || `${p.name} ${p.category} ${p.metal} ${p.description||''}`.toLowerCase().includes(state.q))
+  );
+  if(state.sort==='low')  list = [...list].sort((a,b)=>a.price-b.price);
+  if(state.sort==='high') list = [...list].sort((a,b)=>b.price-a.price);
+  if(state.sort==='name') list = [...list].sort((a,b)=>a.name.localeCompare(b.name));
+  return list;
+}
+
+function cardHTML(p){
+  const out = p.stock <= 0;
+  return `
+  <article class="card" data-id="${p.id}">
+    <div class="card-img">
+      <img src="${esc(imgOf(p))}" alt="${esc(p.name)}" loading="lazy" />
+      <span class="metal-tag">${METALS[p.metal]?.label || ''}</span>
+    </div>
+    <div class="card-body">
+      <div class="cat">${esc(p.category)}</div>
+      <h3>${esc(p.name)}</h3>
+      <div class="card-foot">
+        <span class="price">${money(p.price)}</span>
+        <span class="stock ${out?'out':''}">${out?'Sold out':p.stock+' left'}</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn ghost small" data-view="${p.id}">3D View</button>
+        <button class="btn gold small" data-add="${p.id}" ${out?'disabled':''}>${out?'Unavailable':'Add to Cart'}</button>
+      </div>
+    </div>
+  </article>`;
+}
+
+function attachTilt(card){
+  card.addEventListener('mousemove', e=>{
+    const r = card.getBoundingClientRect();
+    const x = (e.clientX-r.left)/r.width - 0.5, y = (e.clientY-r.top)/r.height - 0.5;
+    card.style.transform = `perspective(800px) rotateY(${x*10}deg) rotateX(${-y*10}deg) translateY(-4px)`;
+  });
+  card.addEventListener('mouseleave', ()=> card.style.transform = '');
+}
+
+function renderGrid(){
+  const list = filteredProducts();
+  grid.innerHTML = list.length ? list.map(cardHTML).join('')
+    : `<div class="empty">No jewels found in this realm… try another search.</div>`;
+  grid.querySelectorAll('.card').forEach(attachTilt);
+}
+
+grid.addEventListener('click', e=>{
+  const addBtn = e.target.closest('[data-add]');
+  if(addBtn){ addToCart(addBtn.dataset.add, e); return; }
+  const card = e.target.closest('.card');
+  if(card) openProduct(card.dataset.id);
+});
+
+$('chips').addEventListener('click', e=>{
+  const b = e.target.closest('[data-cat]'); if(!b) return;
+  state.cat = b.dataset.cat; renderChips(); renderGrid();
+});
+$('search').addEventListener('input', e=>{ state.q = e.target.value.trim().toLowerCase(); renderGrid(); });
+$('sort').addEventListener('change', e=>{ state.sort = e.target.value; renderGrid(); });
+
+// Navbar category links
+document.querySelectorAll('[data-cat]').forEach(a=>{
+  if(a.tagName==='A') a.addEventListener('click', ()=>{
+    state.cat = a.dataset.cat; renderChips(); renderGrid(); location.hash = '#catalog';
+  });
+});
+
+/* ----- Sparkle burst on add-to-cart ----- */
+function burst(x,y){
+  for(let i=0;i<16;i++){
+    const s = document.createElement('span');
+    s.className = 'spark';
+    const a = Math.random()*Math.PI*2, d = 40+Math.random()*60;
+    s.style.left = x+'px'; s.style.top = y+'px';
+    s.style.setProperty('--dx', Math.cos(a)*d+'px');
+    s.style.setProperty('--dy', Math.sin(a)*d+'px');
+    document.body.appendChild(s);
+    setTimeout(()=>s.remove(), 950);
+  }
+}
+
+/* ----- Toast ----- */
+let toastTimer;
+function toast(msg){
+  const t = $('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 2400);
+}
+
+/* =========================================================
+   CART
+   ========================================================= */
+function addToCart(id, e){
+  const p = getP(id); if(!p || p.stock<=0) return;
+  const item = cart.find(i=>i.id===id);
+  if((item?.qty || 0) >= p.stock){ toast(`Only ${p.stock} of ${p.name} left`); return; }
+  if(item) item.qty++; else cart.push({ id, qty:1 });
+  saveCart(); renderCart();
+  burst(e?.clientX ?? innerWidth/2, e?.clientY ?? innerHeight/2);
+  toast(`✨ ${p.name} added to your cart`);
+}
+function changeQty(id, delta){
+  const item = cart.find(i=>i.id===id); const p = getP(id);
+  if(!item) return;
+  if(delta>0 && p && item.qty>=p.stock){ toast('No more stock available'); return; }
+  item.qty += delta;
+  if(item.qty<=0) cart = cart.filter(i=>i.id!==id);
+  saveCart(); renderCart();
+}
+function removeFromCart(id){ cart = cart.filter(i=>i.id!==id); saveCart(); renderCart(); }
+
+function renderCart(){
+  cart = cart.filter(i=>getP(i.id));  // drop items for deleted products
+  $('cartCount').textContent = cart.reduce((s,i)=>s+i.qty,0);
+  const body = $('cartBody');
+  if(!cart.length){
+    body.innerHTML = `<p class="empty" style="padding:50px 0">Your cart is empty.<br>The gods await your choice.</p>`;
+  } else {
+    body.innerHTML = cart.map(i=>{
+      const p = getP(i.id);
+      return `<div class="c-item">
+        <img src="${esc(imgOf(p))}" alt="" />
+        <div class="c-info">
+          <b>${esc(p.name)}</b>
+          <div style="font-size:13px;color:#666">${money(p.price)}</div>
+          <div class="qty">
+            <button data-dec="${p.id}">−</button><span>${i.qty}</span><button data-inc="${p.id}">+</button>
+          </div>
+        </div>
+        <button class="c-rm" data-rm="${p.id}">Remove</button>
+      </div>`;
+    }).join('');
+  }
+  const total = cart.reduce((s,i)=>s+getP(i.id).price*i.qty,0);
+  $('cartTotal').textContent = money(total);
+  $('checkoutBtn').disabled = !cart.length;
+}
+
+$('cartBody').addEventListener('click', e=>{
+  const inc=e.target.closest('[data-inc]'), dec=e.target.closest('[data-dec]'), rm=e.target.closest('[data-rm]');
+  if(inc) changeQty(inc.dataset.inc, 1);
+  if(dec) changeQty(dec.dataset.dec, -1);
+  if(rm) removeFromCart(rm.dataset.rm);
+});
+
+function openCart(){ $('cartDrawer').classList.add('open'); $('overlay').classList.add('show'); renderCart(); }
+function closeCart(){ $('cartDrawer').classList.remove('open'); $('overlay').classList.remove('show'); closeModal(); }
+$('cartBtn').addEventListener('click', openCart);
+$('closeCart').addEventListener('click', closeCart);
+$('overlay').addEventListener('click', closeCart);
+
+$('checkoutBtn').addEventListener('click', ()=>{
+  cart.forEach(i=>{ const p=getP(i.id); if(p) p.stock = Math.max(0, p.stock - i.qty); });
+  cart = []; persistProducts(); saveCart();
+  renderAll(); closeCart();
+  toast('🏛️ Order placed! The gods smile upon you.');
+});
+
+/* =========================================================
+   PRODUCT MODAL
+   ========================================================= */
+function openProduct(id){
+  const p = getP(id); if(!p) return;
+  $('modalCat').textContent = p.category;
+  $('modalName').textContent = p.name;
+  $('modalPrice').textContent = money(p.price);
+  $('modalDesc').textContent = p.description || 'A timeless piece crafted for the immortals.';
+  $('modalMeta').innerHTML = `${METALS[p.metal]?.label || ''} · Gem <span class="swatch" style="background:${esc(p.gem)}"></span> · ${p.stock>0?p.stock+' in stock':'Sold out'}`;
+  const addBtn = $('modalAdd');
+  addBtn.disabled = p.stock<=0;
+  addBtn.textContent = p.stock<=0 ? 'Unavailable' : 'Add to Cart';
+  addBtn.onclick = e => addToCart(id, e);
+
+  if(disposeViewer){ disposeViewer(); disposeViewer = null; }
+  const box = $('modalViewer'); box.innerHTML = '';
+  disposeViewer = createViewer(box, ()=>buildJewelry(p.category, p.metal, p.gem));
+  $('productModal').classList.add('show');
+}
+function closeModal(){
+  $('productModal').classList.remove('show');
+  setTimeout(()=>{ if(disposeViewer && !$('productModal').classList.contains('show')){ disposeViewer(); disposeViewer=null; $('modalViewer').innerHTML=''; } }, 350);
+}
+$('closeModal').addEventListener('click', closeModal);
+$('productModal').addEventListener('click', e=>{ if(e.target.id==='productModal') closeModal(); });
+grid.addEventListener('keydown', ()=>{});
+
+/* =========================================================
+   ADMIN PANEL
+   ========================================================= */
+const pFields = { name:$('pName'), category:$('pCategory'), metal:$('pMetal'), price:$('pPrice'), stock:$('pStock'), gem:$('pGem'), url:$('pImageUrl'), desc:$('pDesc'), file:$('pFile'), preview:$('pPreview') };
+
+function fillCategorySelect(){
+  pFields.category.innerHTML = CATEGORIES.map(c=>`<option>${c}</option>`).join('');
+}
+
+function readForm(){
+  const existing = editingId ? getP(editingId) : null;
+  return {
+    name: pFields.name.value.trim(),
+    category: pFields.category.value,
+    metal: pFields.metal.value,
+    gem: pFields.gem.value,
+    price: Number(pFields.price.value),
+    stock: parseInt(pFields.stock.value,10),
+    description: pFields.desc.value.trim(),
+    image: pendingImage || pFields.url.value.trim() || existing?.image || ''
+  };
+}
+
+function refreshPreview(){
+  const d = readForm();
+  pFields.preview.src = d.image || iconDataUrl({ category: d.category || 'Ring', metal: d.metal, gem: d.gem });
+}
+
+['input','change'].forEach(evt => $('productForm').addEventListener(evt, refreshPreview));
+
+pFields.file.addEventListener('change', ()=>{
+  const f = pFields.file.files[0];
+  if(!f){ pendingImage = null; refreshPreview(); return; }
+  if(f.size > 1.5*1024*1024) toast('Large image: a smaller file or an image URL works better');
+  const reader = new FileReader();
+  reader.onload = ()=>{ pendingImage = reader.result; refreshPreview(); };
+  reader.readAsDataURL(f);
+});
+
+function resetForm(){
+  $('productForm').reset();
+  pFields.stock.value = 5;
+  pFields.gem.value = '#2ec4b6';
+  editingId = null; pendingImage = null;
+  $('formTitle').textContent = 'Add New Jewel';
+  $('saveBtn').textContent = 'Add to Catalog';
+  $('cancelEdit').style.display = 'none';
+  refreshPreview();
+}
+
+function loadIntoForm(id){
+  const p = getP(id); if(!p) return;
+  editingId = id; pendingImage = null;
+  pFields.name.value = p.name;
+  pFields.category.value = p.category;
+  pFields.metal.value = p.metal;
+  pFields.price.value = p.price;
+  pFields.stock.value = p.stock;
+  pFields.gem.value = p.gem;
+  pFields.url.value = p.image && !p.image.startsWith('data:') ? p.image : '';
+  pFields.desc.value = p.description || '';
+  pFields.file.value = '';
+  $('formTitle').textContent = 'Edit Jewel';
+  $('saveBtn').textContent = 'Save Changes';
+  $('cancelEdit').style.display = 'inline-block';
+  refreshPreview();
+  $('productForm').scrollIntoView({ behavior:'smooth', block:'start' });
+}
+
+$('productForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  const d = readForm();
+  if(!d.name) return toast('Please give your jewel a name');
+  if(isNaN(d.price) || d.price < 0) return toast('Enter a valid price');
+  if(isNaN(d.stock) || d.stock < 0) return toast('Enter a valid stock amount');
+
+  if(editingId){
+    const p = getP(editingId);
+    Object.assign(p, d);
+    toast('Jewel updated ✏️');
+  } else {
+    products.push({ id:uid(), ...d });
+    toast('Jewel added to Olympus ✨');
+  }
+  persistProducts();
+  resetForm();
+  renderAll();
+});
+
+$('cancelEdit').addEventListener('click', resetForm);
+
+function renderAdmin(){
+  const totalStock = products.reduce((s,p)=>s+Number(p.stock||0),0);
+  const value = products.reduce((s,p)=>s+Number(p.price||0)*Number(p.stock||0),0);
+  $('statTotal').textContent = products.length;
+  $('statStock').textContent = totalStock;
+  $('statValue').textContent = money(value);
+
+  $('adminRows').innerHTML = products.length ? products.map(p=>`
+    <tr>
+      <td><img src="${esc(imgOf(p))}" alt="" /></td>
+      <td><b>${esc(p.name)}</b><div style="font-size:11px;color:#888">${METALS[p.metal]?.label||''}</div></td>
+      <td>${esc(p.category)}</td>
+      <td>${money(p.price)}</td>
+      <td>${p.stock<=0?'<span style="color:#b3261e">0</span>':p.stock}</td>
+      <td style="white-space:nowrap">
+        <button class="btn ghost small" data-edit="${p.id}">Edit</button>
+        <button class="btn danger small" data-del="${p.id}">Delete</button>
+      </td>
+    </tr>`).join('')
+    : `<tr><td colspan="6" style="text-align:center;padding:30px;color:#888">No jewels yet. Add your first one!</td></tr>`;
+}
+
+$('adminRows').addEventListener('click', e=>{
+  const ed = e.target.closest('[data-edit]'), del = e.target.closest('[data-del]');
+  if(ed) loadIntoForm(ed.dataset.edit);
+  if(del) deleteProduct(del.dataset.del);
+});
+
+function deleteProduct(id){
+  const p = getP(id); if(!p) return;
+  if(!confirm(`Remove "${p.name}" from the catalog?`)) return;
+  products = products.filter(x=>x.id!==id);
+  cart = cart.filter(i=>i.id!==id);
+  saveCart(); persistProducts();
+  if(editingId===id) resetForm();
+  renderAll();
+  toast('Jewel removed 🗑️');
+}
+
+$('resetCatalog').addEventListener('click', ()=>{
+  if(!confirm('Restore the default catalog? Your custom jewels will be removed.')) return;
+  products = seedProducts(); cart = [];
+  saveCart(); persistProducts(); resetForm(); renderAll();
+  toast('Default catalog restored');
+});
+
+/* ----- Login / logout ----- */
+$('loginForm').addEventListener('submit', e=>{
+  e.preventDefault();
+  if($('passcode').value === ADMIN_PASSCODE){
+    sessionStorage.setItem(ADMIN_SESSION,'1');
+    $('passcode').value = '';
+    showAdminUI();
+    toast('Welcome, Divine Admin ⚡');
+  } else {
+    toast('The gods reject that passcode ⚡');
+  }
+});
+$('logout').addEventListener('click', ()=>{
+  sessionStorage.removeItem(ADMIN_SESSION);
+  showAdminUI();
+  toast('Logged out');
+});
+
+function showAdminUI(){
+  const ok = isAdmin();
+  $('loginBox').classList.toggle('hidden', ok);
+  $('adminPanel').classList.toggle('hidden', !ok);
+  if(ok){ fillCategorySelect(); resetFormIfIdle(); renderAdmin(); }
+}
+function resetFormIfIdle(){ if(!editingId) refreshPreview(); }
+
+/* =========================================================
+   ROUTING & INIT
+   ========================================================= */
+function route(){
+  const h = location.hash;
+  const admin = h === '#admin';
+  $('shopView').classList.toggle('hidden', admin);
+  $('adminView').classList.toggle('hidden', !admin);
+  document.querySelectorAll('[data-nav]').forEach(a=>
+    a.classList.toggle('active', a.dataset.nav === (admin?'admin':'shop')));
+  if(admin){
+    showAdminUI();
+    window.scrollTo({ top:0 });
+  } else if(h === '#catalog'){
+    $('catalog').scrollIntoView({ behavior:'smooth' });
+  } else if(h === '#shop' || h === ''){
+    window.scrollTo({ top:0, behavior:'smooth' });
+  }
+}
+addEventListener('hashchange', route);
+
+function renderAll(){
+  renderChips(); renderGrid(); renderCart();
+  if(isAdmin() && !$('adminView').classList.contains('hidden')) renderAdmin();
+}
+
+// Intro controls
+$('enterBtn').addEventListener('click', ()=> introExit && introExit());
+$('skipIntro').addEventListener('click', ()=> introExit && introExit());
+$('replayBtn').addEventListener('click', ()=>{ scrollTo({top:0}); runIntro(); });
+$('footerReplay').addEventListener('click', ()=>{ scrollTo({top:0}); runIntro(); });
+
+// Boot
+fillCategorySelect();
+renderChips();
+renderGrid();
+renderCart();
+route();
+startHero();
+runIntro();
+</script>
+</body>
+</html>
